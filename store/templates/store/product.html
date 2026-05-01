@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Detail - ShopZone</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f4f6; --surface: #ffffff; --surface2: #f9fafb;
+    --nav-bg: #131921; --nav-accent: #febd69; --nav-hover: #232f3e;
+    --text: #111827; --text-muted: #6b7280; --border: #e5e7eb;
+    --accent: #ff9900; --accent-hover: #e68900;
+    --btn-cart: #ffd814; --btn-buy: #ffa41c;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --radius: 12px; --badge: #cc0c39;
+  }
+  body.dark {
+    --bg: #0f1111; --surface: #1a1a2e; --surface2: #16213e;
+    --nav-bg: #0d1117; --text: #e8e8e8; --text-muted: #9ca3af;
+    --border: #2d2d2d; --card-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; display: flex; flex-direction: column; }
+  a { text-decoration: none; color: inherit; }
+
+  /* NAV */
+  nav { background: var(--nav-bg); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .nav-top { display: flex; align-items: center; gap: 12px; padding: 10px 20px; flex-wrap: wrap; }
+  .nav-logo { font-size: 1.6rem; font-weight: 700; color: var(--nav-accent); letter-spacing: -1px; flex-shrink: 0; }
+  .nav-logo span { color: #fff; }
+  .nav-search { flex: 1; display: flex; min-width: 200px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; transition: border var(--transition); }
+  .nav-search:focus-within { border-color: var(--nav-accent); }
+  .nav-search input { flex: 1; padding: 10px 14px; border: none; font-family: 'Outfit', sans-serif; font-size: 0.95rem; outline: none; background: #fff; }
+  .nav-search button { padding: 10px 18px; background: var(--nav-accent); border: none; cursor: pointer; font-size: 1.1rem; }
+  .nav-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .nav-btn { color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; transition: background var(--transition); border: 1px solid transparent; white-space: nowrap; background: none; }
+  .nav-btn:hover { background: var(--nav-hover); border-color: var(--nav-accent); }
+  .cart-btn { position: relative; padding: 6px 14px; }
+  .cart-count { position: absolute; top: -4px; right: 4px; background: var(--badge); color: #fff; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; }
+  .theme-toggle { background: none; border: 1px solid #555; color: #fff; border-radius: 20px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; transition: all var(--transition); font-family: 'Outfit', sans-serif; }
+  .theme-toggle:hover { border-color: var(--nav-accent); color: var(--nav-accent); }
+
+  /* BREADCRUMB */
+  .breadcrumb { padding: 16px 20px; font-size: 0.85rem; color: var(--text-muted); max-width: 1400px; margin: 0 auto; width: 100%; }
+  .breadcrumb a { color: var(--accent); }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  /* PRODUCT DETAIL LAYOUT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px 60px; }
+  .product-layout {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 48px;
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--card-shadow); padding: 40px;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Image gallery */
+  .img-gallery { display: flex; flex-direction: column; gap: 14px; }
+  .img-main {
+    width: 100%; aspect-ratio: 1/1; border-radius: 10px;
+    overflow: hidden; background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+  .img-main img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+  .img-main:hover img { transform: scale(1.05); }
+  .img-thumbs { display: flex; gap: 10px; }
+  .thumb {
+    width: 70px; height: 70px; border-radius: 8px;
+    overflow: hidden; border: 2px solid var(--border);
+    cursor: pointer; transition: border var(--transition);
+    flex-shrink: 0;
+  }
+  .thumb:hover, .thumb.active { border-color: var(--accent); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Product info */
+  .product-info { display: flex; flex-direction: column; gap: 16px; }
+  .product-brand { color: var(--accent); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .product-title { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+  .product-rating { display: flex; align-items: center; gap: 10px; }
+  .stars { color: #f59e0b; font-size: 1.1rem; }
+  .review-count { color: var(--accent); font-size: 0.9rem; cursor: pointer; }
+  .review-count:hover { text-decoration: underline; }
+
+  .price-block { padding: 16px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .price-main { font-size: 2rem; font-weight: 700; }
+  .price-was { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+  .price-was span { text-decoration: line-through; }
+  .discount-badge {
+    display: inline-block; background: var(--badge); color: #fff;
+    font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-left: 8px;
+  }
+
+  .stock-status { font-size: 0.95rem; font-weight: 600; }
+  .in-stock { color: #16a34a; }
+  .low-stock { color: #ea580c; }
+
+  /* Quantity selector */
+  .qty-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .qty-label { font-size: 0.9rem; color: var(--text-muted); }
+  .qty-selector { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .qty-btn { padding: 8px 14px; background: var(--surface2); border: none; cursor: pointer; font-size: 1.1rem; color: var(--text); transition: background var(--transition); }
+  .qty-btn:hover { background: var(--border); }
+  .qty-input { width: 50px; text-align: center; border: none; background: var(--surface); color: var(--text); font-size: 1rem; font-family: 'Outfit', sans-serif; outline: none; padding: 8px 0; }
+
+  /* CTA Buttons */
+  .cta-buttons { display: flex; flex-direction: column; gap: 10px; }
+  .btn-cart-main {
+    padding: 14px; border-radius: 8px; background: var(--btn-cart);
+    color: #111; border: none; cursor: pointer; font-weight: 700;
+    font-size: 1rem; font-family: 'Outfit', sans-serif;
+    transition: background var(--transition), transform var(--transition);
+  }
+  .btn-cart-main:hover { background: var(--btn-buy); transform: scale(1.02); }
+  .btn-buy-main {
+    padding: 14px; border-radius: 8px; background: var(--btn-buy);
+    color: #111; border: none; cursor: pointer; font-weight: 700;
+    font-size: 1rem; font-family: 'Outfit', sans-serif;
+    transition: background var(--transition), transform var(--transition);
+  }
+  .btn-buy-main:hover { background: #e8940a; transform: scale(1.02); }
+  .btn-wishlist {
+    padding: 14px; border-radius: 8px; background: var(--surface2);
+    color: var(--text); border: 1px solid var(--border); cursor: pointer;
+    font-size: 1rem; font-family: 'Outfit', sans-serif;
+    transition: all var(--transition);
+  }
+  .btn-wishlist:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Features list */
+  .features { list-style: none; }
+  .features li { padding: 6px 0; font-size: 0.9rem; color: var(--text-muted); display: flex; gap: 8px; }
+  .features li::before { content: '✓'; color: #16a34a; font-weight: 700; flex-shrink: 0; }
+
+  /* Tabs section */
+  .tabs-section { margin-top: 40px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--card-shadow); overflow: hidden; }
+  .tabs-header { display: flex; border-bottom: 1px solid var(--border); }
+  .tab-btn { padding: 14px 24px; background: none; border: none; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 0.95rem; color: var(--text-muted); font-weight: 500; border-bottom: 3px solid transparent; transition: all var(--transition); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { padding: 28px; display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.3s ease; }
+  .tab-panel p { color: var(--text-muted); line-height: 1.7; font-size: 0.95rem; }
+
+  /* Review */
+  .review-card { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .review-card:last-child { border-bottom: none; }
+  .review-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .reviewer-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; }
+  .reviewer-name { font-weight: 600; font-size: 0.9rem; }
+  .review-stars { color: #f59e0b; font-size: 0.85rem; }
+  .review-date { color: var(--text-muted); font-size: 0.8rem; margin-left: auto; }
+  .review-text { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 30px; right: 30px; background: #1a1a2e; color: #fff; padding: 14px 22px; border-radius: 10px; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0,0,0,0.3); transform: translateY(80px); opacity: 0; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 9999; display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--accent); }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Footer */
+  footer { background: var(--nav-bg); color: #ccc; padding: 20px; text-align: center; font-size: 0.85rem; margin-top: auto; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .product-layout { grid-template-columns: 1fr; gap: 24px; padding: 20px; }
+    .nav-search { min-width: 100%; order: 3; }
+    .product-title { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-top">
+    <a href="{% url 'index' %}" class="nav-logo">Shop<span>Zone</span></a>
+    <div class="nav-search">
+      <input type="text" placeholder="Search products...">
+      <button>🔍</button>
+    </div>
+    <div class="nav-right">
+      <a href="{% url 'login' %}" class="nav-btn">Account</a>
+      <a href="{% url 'cart' %}" class="nav-btn cart-btn">
+        <span class="cart-count" id="navCartCount">0</span>🛒 Cart
+      </a>
+      <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Breadcrumb -->
+<div class="breadcrumb container">
+  <a href="{% url 'index' %}">Home</a> › <span id="breadProduct">Product</span>
+</div>
+
+<div class="container">
+  <div class="product-layout" id="productLayout">
+    <!-- Injected by JS -->
+    <p style="color:var(--text-muted)">Loading product...</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs-section" id="tabsSection" style="display:none">
+    <div class="tabs-header">
+      <button class="tab-btn active" onclick="switchTab('description', this)">Description</button>
+      <button class="tab-btn" onclick="switchTab('specs', this)">Specifications</button>
+      <button class="tab-btn" onclick="switchTab('reviews', this)">Reviews</button>
+    </div>
+    <div class="tab-panel active" id="tab-description">
+      <p id="descText"></p>
+    </div>
+    <div class="tab-panel" id="tab-specs">
+      <table style="width:100%;border-collapse:collapse;font-size:0.9rem;" id="specsTable"></table>
+    </div>
+    <div class="tab-panel" id="tab-reviews">
+      <div id="reviewsList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span>✅</span><span id="toastMsg">Added to cart!</span>
+</div>
+
+<footer>© 2025 ShopZone — Educational Project</footer>
+
+<script>
+// ===== SAME PRODUCT DATA (shared across pages via JS) =====
+const PRODUCTS = [
+  { id: 1, name: 'Wireless Noise-Cancelling Headphones', category: 'electronics', price: 79.99, orig: 129.99, rating: 4.5, reviews: 2341, badge: 'SALE', img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80', desc: 'Experience crystal-clear audio with our premium wireless headphones. Features 40-hour battery life, active noise cancellation, and ultra-comfortable ear cushions. Perfect for work, travel, and everyday listening.', specs: [['Brand','SoundPro'],['Model','NC-900'],['Battery','40 hours'],['Connectivity','Bluetooth 5.2'],['Weight','250g'],['Color','Midnight Black']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80','https://images.unsplash.com/photo-1484704849700-f032a568e944?w=600&q=80','https://images.unsplash.com/photo-1524678606370-a47ad25cb82a?w=600&q=80'] },
+  { id: 2, name: 'Mechanical Gaming Keyboard RGB', category: 'electronics', price: 54.99, orig: 89.99, rating: 4.3, reviews: 876, badge: 'HOT', img: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80', desc: 'Dominate your games with this full-size mechanical keyboard featuring customizable RGB backlighting, Cherry MX switches, and an ergonomic design built for marathon gaming sessions.', specs: [['Brand','TechGear'],['Switch Type','Cherry MX Red'],['Layout','Full Size'],['RGB','16.8M Colors'],['Interface','USB-C'],['Weight','1.1kg']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80'] },
+  { id: 3, name: 'Ultra-Slim Laptop Backpack', category: 'clothing', price: 34.99, orig: 59.99, rating: 4.7, reviews: 1203, badge: null, img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80', desc: 'A sleek, water-resistant backpack with a dedicated 15.6" laptop compartment, USB charging port, and multiple organized pockets. The perfect daily carry for professionals and students.', specs: [['Material','Nylon'],['Laptop Fit','Up to 15.6"'],['Volume','25L'],['USB Port','Yes'],['Water Resistant','Yes'],['Dimensions','45×30×15cm']], stock: 'Low Stock', imgs: ['https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80'] },
+  { id: 4, name: 'The Art of Clean Code', category: 'books', price: 19.99, orig: 29.99, rating: 4.8, reviews: 540, badge: 'NEW', img: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&q=80', desc: 'A modern guide to writing readable, maintainable, and elegant code. Covers best practices in Python, JavaScript, and beyond with real-world examples and anti-patterns.', specs: [['Pages','320'],['Format','Paperback'],['Language','English'],['Publisher','DevPress'],['ISBN','978-1-234-56789-0'],['Year','2024']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&q=80'] },
+  { id: 5, name: 'Smart LED Desk Lamp', category: 'home', price: 28.50, orig: 45.00, rating: 4.2, reviews: 723, badge: 'SALE', img: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&q=80', desc: 'Protect your eyes with this intelligent LED desk lamp featuring 5 color temperatures, 10 brightness levels, and a built-in USB charging port. App-controlled and memory function included.', specs: [['Wattage','12W'],['Color Temp','2700K–6500K'],['Brightness Levels','10'],['USB Port','Yes (5V/2A)'],['Arm Reach','50cm'],['Warranty','2 Years']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&q=80'] },
+  { id: 6, name: 'Resistance Bands Set (5 Levels)', category: 'sports', price: 14.99, orig: 24.99, rating: 4.6, reviews: 3120, badge: 'TOP', img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80', desc: 'Train smarter with our premium latex resistance bands. Includes 5 resistance levels (10–50 lbs), a carry bag, and exercise guide. Perfect for home workouts, yoga, and physical therapy.', specs: [['Material','100% Natural Latex'],['Levels','5 (10–50 lbs)'],['Length','200cm each'],['Includes','Carry Bag + Guide'],['Colors','Coded by resistance'],['Age','14+']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80'] },
+  { id: 7, name: 'Vitamin C Serum 30ml', category: 'beauty', price: 22.99, orig: 39.99, rating: 4.4, reviews: 917, badge: null, img: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80', desc: 'Brighten and protect your skin with our 20% Vitamin C + Vitamin E serum. Dermatologist-tested, cruelty-free formula that visibly reduces dark spots and boosts collagen production.', specs: [['Volume','30ml'],['Key Ingredient','20% Vitamin C'],['Skin Type','All types'],['Cruelty Free','Yes'],['Paraben Free','Yes'],['SPF','No (use with SPF)']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80'] },
+  { id: 8, name: '4K Webcam with Ring Light', category: 'electronics', price: 69.99, orig: 99.99, rating: 4.5, reviews: 412, badge: 'HOT', img: 'https://images.unsplash.com/photo-1587925358603-c2eea5305bbc?w=600&q=80', desc: 'Look your best on every video call. This 4K webcam includes a built-in ring light with adjustable brightness, auto-focus, noise-cancelling microphone, and plug-and-play USB-C connectivity.', specs: [['Resolution','4K 30fps'],['Ring Light','Dimmable, 3 modes'],['Mic','Noise-cancelling'],['Interface','USB-C'],['FOV','90°'],['OS','Win/Mac/Linux']], stock: 'Low Stock', imgs: ['https://images.unsplash.com/photo-1587925358603-c2eea5305bbc?w=600&q=80'] },
+  { id: 9, name: 'Stainless Steel Water Bottle 1L', category: 'sports', price: 18.99, orig: 29.99, rating: 4.7, reviews: 2654, badge: null, img: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600&q=80', desc: 'Stay hydrated with this double-wall insulated stainless steel bottle. Keeps drinks cold 24 hours, hot 12 hours. BPA-free, leak-proof lid, and dishwasher-safe.', specs: [['Capacity','1 Liter'],['Material','18/8 Stainless Steel'],['Insulation','Double-wall'],['Cold','24 hours'],['Hot','12 hours'],['BPA Free','Yes']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600&q=80'] },
+  { id: 10, name: 'Classic Linen Shirt (Unisex)', category: 'clothing', price: 29.99, orig: 49.99, rating: 4.2, reviews: 334, badge: 'NEW', img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80', desc: 'Breathable, sustainable linen shirt cut for a relaxed fit. Available in 6 neutral tones. Perfect for warm weather and casual occasions. Machine washable.', specs: [['Material','100% Linen'],['Fit','Relaxed'],['Sizes','XS–2XL'],['Colors','6'],['Care','Machine wash cold'],['Origin','Portugal']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80'] },
+  { id: 11, name: 'Bamboo Cutting Board Set', category: 'home', price: 23.99, orig: 39.99, rating: 4.6, reviews: 1098, badge: null, img: 'https://images.unsplash.com/photo-1585515320310-259814833e62?w=600&q=80', desc: 'Eco-friendly set of 3 bamboo cutting boards in graduated sizes. Naturally antimicrobial, gentle on knives, and easy to clean. Juice grooves on one side.', specs: [['Material','Organic Bamboo'],['Set','3 boards'],['Sizes','S, M, L'],['Juice Groove','Yes'],['Dishwasher Safe','No'],['Eco Certified','Yes']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1585515320310-259814833e62?w=600&q=80'] },
+  { id: 12, name: 'JavaScript: The Good Parts', category: 'books', price: 16.49, orig: 22.99, rating: 4.9, reviews: 780, badge: null, img: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=600&q=80', desc: 'Douglas Crockford dissects the JavaScript language and identifies the elegant and reliable subset that makes JavaScript a brilliant and expressive language.', specs: [['Pages','172'],['Format','Paperback'],['Language','English'],['Publisher','O\'Reilly'],['ISBN','978-0-596-51774-8'],['Year','2008']], stock: 'In Stock', imgs: ['https://images.unsplash.com/photo-1532012197267-da84d127e765?w=600&q=80'] },
+];
+
+const SAMPLE_REVIEWS = [
+  { user: 'Alex M.', rating: 5, date: 'Jan 2025', text: 'Absolutely love this product. Exceeded my expectations in every way. Will definitely buy again!' },
+  { user: 'Sara K.', rating: 4, date: 'Dec 2024', text: 'Great value for the price. Build quality feels premium and delivery was fast.' },
+  { user: 'Raj P.', rating: 5, date: 'Nov 2024', text: 'Perfect. Exactly as described. Packaging was excellent and the product works flawlessly.' },
+];
+
+function stars(r) {
+  const full = Math.floor(r);
+  return '★'.repeat(full) + (r % 1 >= 0.5 ? '½' : '') + '☆'.repeat(5 - full - (r % 1 >= 0.5 ? 1 : 0));
+}
+
+// ===== LOAD PRODUCT FROM URL PARAM =====
+function loadProduct() {
+  const params = new URLSearchParams(window.location.search);
+  const id = parseInt(params.get('id')) || 1;
+  const p = PRODUCTS.find(x => x.id === id) || PRODUCTS[0];
+
+  document.title = `${p.name} - ShopZone`;
+  document.getElementById('breadProduct').textContent = p.name;
+
+  const layout = document.getElementById('productLayout');
+  const thumbsHtml = (p.imgs || [p.img]).map((src, i) =>
+    `<div class="thumb ${i === 0 ? 'active' : ''}" onclick="switchImg('${src}', this)">
+      <img src="${src}" alt="thumb">
+    </div>`
+  ).join('');
+
+  const discount = Math.round((1 - p.price / p.orig) * 100);
+
+  layout.innerHTML = `
+    <div class="img-gallery">
+      <div class="img-main">
+        <img src="${p.img}" alt="${p.name}" id="mainImg">
+      </div>
+      <div class="img-thumbs">${thumbsHtml}</div>
+    </div>
+    <div class="product-info">
+      <div class="product-brand">${p.category}</div>
+      <h1 class="product-title">${p.name}</h1>
+      <div class="product-rating">
+        <span class="stars">${stars(p.rating)}</span>
+        <span class="review-count">${p.reviews.toLocaleString()} ratings</span>
+      </div>
+      <div class="price-block">
+        <div class="price-main">$${p.price.toFixed(2)} <span class="discount-badge">-${discount}%</span></div>
+        <div class="price-was">Was: <span>$${p.orig.toFixed(2)}</span></div>
+      </div>
+      <div class="stock-status ${p.stock === 'In Stock' ? 'in-stock' : 'low-stock'}">
+        ${p.stock === 'In Stock' ? '✓ In Stock' : '⚠ Only a few left!'}
+      </div>
+      <ul class="features">
+        <li>Free delivery on orders over $35</li>
+        <li>30-day hassle-free returns</li>
+        <li>1-year manufacturer warranty</li>
+        <li>Ships from and sold by ShopZone</li>
+      </ul>
+      <div class="qty-row">
+        <span class="qty-label">Qty:</span>
+        <div class="qty-selector">
+          <button class="qty-btn" onclick="changeQty(-1)">−</button>
+          <input type="number" class="qty-input" id="qtyInput" value="1" min="1" max="99">
+          <button class="qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+      </div>
+      <div class="cta-buttons">
+        <button class="btn-cart-main" onclick="addToCart(${p.id})">🛒 Add to Cart</button>
+        <button class="btn-buy-main" onclick="buyNow(${p.id})">⚡ Buy Now</button>
+        <button class="btn-wishlist">♡ Add to Wishlist</button>
+      </div>
+    </div>
+  `;
+
+  // Populate tabs
+  document.getElementById('descText').textContent = p.desc;
+  document.getElementById('specsTable').innerHTML = p.specs.map(([k, v]) =>
+    `<tr style="border-bottom:1px solid var(--border)">
+      <td style="padding:10px;color:var(--text-muted);width:40%">${k}</td>
+      <td style="padding:10px;font-weight:500">${v}</td>
+    </tr>`
+  ).join('');
+  document.getElementById('reviewsList').innerHTML = SAMPLE_REVIEWS.map(r =>
+    `<div class="review-card">
+      <div class="review-header">
+        <div class="reviewer-avatar">${r.user[0]}</div>
+        <div>
+          <div class="reviewer-name">${r.user}</div>
+          <div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+        </div>
+        <span class="review-date">${r.date}</span>
+      </div>
+      <div class="review-text">${r.text}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('tabsSection').style.display = 'block';
+}
+
+function switchImg(src, el) {
+  document.getElementById('mainImg').src = src;
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function changeQty(delta) {
+  const inp = document.getElementById('qtyInput');
+  inp.value = Math.max(1, parseInt(inp.value) + delta);
+}
+
+// CART
+function getCart() { return JSON.parse(localStorage.getItem('cart') || '[]'); }
+function saveCart(cart) { localStorage.setItem('cart', JSON.stringify(cart)); updateCartCount(); }
+function updateCartCount() {
+  const count = getCart().reduce((s, i) => s + i.quantity, 0);
+  document.getElementById('navCartCount').textContent = count;
+}
+function addToCart(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  const qty = parseInt(document.getElementById('qtyInput')?.value || 1);
+  const cart = getCart();
+  const ex = cart.find(i => i.id === id);
+  if (ex) ex.quantity += qty;
+  else cart.push({ id: p.id, name: p.name, price: p.price, img: p.img, quantity: qty });
+  saveCart(cart);
+  showToast('Added to cart!');
+}
+function buyNow(id) {
+  addToCart(id);
+  window.location = "{% url 'cart' %}";
+}function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// TABS
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// THEME
+function toggleTheme() {
+  const isDark = document.body.classList.toggle('dark');
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+function applyTheme() {
+  if (localStorage.getItem('theme') === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('themeBtn').textContent = '☀️ Light';
+  }
+}
+
+applyTheme();
+updateCartCount();
+loadProduct();
+</script>
+</body>
+</html>
